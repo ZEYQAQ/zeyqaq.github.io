@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html data-color-mode="light" data-dark-theme="dark" data-light-theme="light" lang="zh-CN">
+<head>
+    <meta content="text/html; charset=utf-8" http-equiv="content-type" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link href='https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/Primer/21.0.7/primer.css' rel='stylesheet' />
+    
+    <link rel="icon" href="https://avatars.githubusercontent.com/u/150204237?v=4"><script>
+        let theme = localStorage.getItem("meek_theme") || "light";
+        document.documentElement.setAttribute("data-color-mode", theme);
+    </script>
+<meta name="description" content="隔离沙箱（Sandbox）与工具网关（Tool Gateway），是 Agent 从“纯聊天机器人”走向“能干活的数字员工”时，最核心的基础设施层。">
+<meta property="og:title" content="Agent 基础设施：隔离沙箱与工具网关">
+<meta property="og:description" content="隔离沙箱（Sandbox）与工具网关（Tool Gateway），是 Agent 从“纯聊天机器人”走向“能干活的数字员工”时，最核心的基础设施层。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zeyqaq.github.io/post/Agent%20-ji-chu-she-shi-%EF%BC%9A-ge-li-sha-xiang-yu-gong-ju-wang-guan.html">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/150204237?v=4">
+<title>Agent 基础设施：隔离沙箱与工具网关</title>
+
+
+
+</head>
+<style>
+body{box-sizing: border-box;min-width: 200px;max-width: 900px;margin: 20px auto;padding: 45px;font-size: 16px;font-family: sans-serif;line-height: 1.25;}
+#header{display:flex;padding-bottom:8px;border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted));margin-bottom: 16px;}
+#footer {margin-top:64px; text-align: center;font-size: small;}
+
+</style>
+
+<style>
+.postTitle{margin: auto 0;font-size:40px;font-weight:bold;}
+.title-right{display:flex;margin:auto 0 0 auto;}
+.title-right .circle{padding: 14px 16px;margin-right:8px;}
+#postBody{border-bottom: 1px solid var(--color-border-default);padding-bottom:36px;}
+#postBody hr{height:2px;}
+#cmButton{height:48px;margin-top:48px;}
+#comments{margin-top:64px;}
+.g-emoji{font-size:24px;}
+@media (max-width: 600px) {
+    body {padding: 8px;}
+    .postTitle{font-size:24px;}
+}
+
+</style>
+
+
+
+
+<body>
+    <div id="header">
+<h1 class="postTitle">Agent 基础设施：隔离沙箱与工具网关</h1>
+<div class="title-right">
+    <a href="https://zeyqaq.github.io" id="buttonHome" class="btn btn-invisible circle" title="首页">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathHome" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+    <a href="https://github.com/ZEYQAQ/zeyqaq.github.io/issues/107" target="_blank" class="btn btn-invisible circle" title="Issue">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathIssue" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+
+    <a class="btn btn-invisible circle" onclick="modeSwitch();" title="切换主题">
+        <svg class="octicon" width="16" height="16" >
+            <path id="themeSwitch" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+
+</div>
+</div>
+    <div id="content">
+<div class="markdown-body" id="postBody"><p>隔离沙箱（Sandbox）与工具网关（Tool Gateway），是 Agent 从“纯聊天机器人”走向“能干活的数字员工”时，最核心的基础设施层。</p>
+<p>一旦赋予模型执行代码（Bash / Python）或调用外部 API 的权限，它就具备了破坏系统或泄露数据的实际能力。因此，工程落地通常将这一层拆成两个独立、协同的子系统：</p>
+<ul>
+<li><strong>隔离沙箱</strong>：限制代码执行的环境和资源，保护宿主机与数据。</li>
+<li><strong>工具网关</strong>：管控 Agent 对外部 API、数据库和内部系统的调用。</li>
+</ul>
+<hr>
+<h2>一、隔离沙箱：把模型关进“防爆室”</h2>
+<p>沙箱的核心目标是：</p>
+<blockquote>
+<p>假设 LLM 随时可能输出恶意或错误的代码，如何确保它无法突破执行边界，也无法读取不该访问的数据？</p>
+</blockquote>
+<h3>1. 隔离技术选型：从轻到重</h3>
+<p>不同业务场景对启动速度和隔离强度的要求不同。工程上通常有以下四级梯度：</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>隔离方案</th>
+<th>隔离强度与机制</th>
+<th>启动耗时</th>
+<th>适用场景</th>
+<th>典型代表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>进程 / 目录级限制</td>
+<td>极弱；共享内核与环境变量</td>
+<td>毫秒级</td>
+<td>仅限本地个人开发调试，不可用于多租户线上环境</td>
+<td>Python <code class="notranslate">subprocess</code> + 限制 <code class="notranslate">cwd</code> 工作目录</td>
+</tr>
+<tr>
+<td>语言级 / Wasm 沙箱</td>
+<td>较强；内存隔离，无直接系统调用</td>
+<td>毫秒级</td>
+<td>纯计算、数据清洗、简单逻辑脚本执行</td>
+<td>Pyodide（WebAssembly）、QuickJS</td>
+</tr>
+<tr>
+<td>安全容器（gVisor / Kata）</td>
+<td>强；拦截内核系统调用或采用虚拟化隔离</td>
+<td>百毫秒至 1 秒</td>
+<td>线上多租户通用代码执行、数据分析 Agent</td>
+<td>Docker + <code class="notranslate">runsc</code>（gVisor）、Kata</td>
+</tr>
+<tr>
+<td>微虚拟机（MicroVM）</td>
+<td>极强；硬件级虚拟化、独立内核</td>
+<td>约 100–500 毫秒</td>
+<td>完整操作系统环境、高危未知代码执行、云端编程 Agent</td>
+<td>Firecracker（AWS Lambda 底座）、E2B、Modal</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3>2. 沙箱必须控制的四大资源边界</h3>
+<p>无论选择哪种隔离技术，初始化沙箱时，都必须明确约束以下四个维度。</p>
+<h4>2.1 文件系统隔离（Filesystem）</h4>
+<p><strong>目标：只允许访问当前任务所需的文件。</strong></p>
+<ul>
+<li>挂载临时的写时复制（Copy-on-Write）目录，例如 OverlayFS。</li>
+<li>禁止读取宿主机文件，例如宿主机的 <code class="notranslate">/etc/passwd</code>、SSH 密钥。</li>
+<li>禁止挂载或访问其他用户的数据卷。</li>
+</ul>
+<h4>2.2 网络出口管控（Network Egress）</h4>
+<p><strong>目标：默认断网，需要联网时按规则放行。</strong></p>
+<ul>
+<li>默认禁用网络，例如使用 <code class="notranslate">--network none</code>。</li>
+<li>如需执行 <code class="notranslate">pip install</code> 或调用接口，必须经过出口代理（Egress Proxy）。</li>
+<li>配置域名白名单。</li>
+<li>严格屏蔽内网 IP 段及敏感地址，包括：
+<ul>
+<li>云厂商元数据接口，例如 <code class="notranslate">169.254.169.254</code>。</li>
+<li>内网微服务集群地址。</li>
+</ul>
+</li>
+</ul>
+<p>这些限制用于防止 SSRF 攻击和越权访问内部资源。</p>
+<h4>2.3 计算配额（Cgroups）</h4>
+<p><strong>目标：防止单个任务耗尽宿主机资源。</strong></p>
+<ul>
+<li>限制 CPU 核数。</li>
+<li>设置内存上限，防止 OOM 拖垮宿主机。</li>
+<li>设置单条命令的执行超时时间（Timeout）。</li>
+</ul>
+<p>例如，执行超过 30 秒后强制终止，避免模型生成的 <code class="notranslate">while True</code> 等死循环持续占用资源。</p>
+<h4>2.4 凭证零暴露（Zero-Secret Env）</h4>
+<p><strong>目标：沙箱中不存放可被模型直接读取的密钥。</strong></p>
+<ul>
+<li>不要将 API Key、数据库密码等凭证写入沙箱的环境变量。</li>
+<li>密钥必须保留在沙箱外部，由工具网关管理和注入。</li>
+</ul>
+<blockquote>
+<p>如果密钥存在于环境变量中，模型只需执行一条 <code class="notranslate">env</code> 命令，就可能将其打印到上下文，甚至发送到外部。</p>
+</blockquote>
+<h3>3. 生命周期管理：会话复用还是用完即毁？</h3>
+<h4>有状态会话沙箱（Stateful / Session-Scoped）</h4>
+<p>整个对话期间复用同一个沙箱实例，适合需要跨轮次保留文件和执行状态的任务。</p>
+<p>例如：</p>
+<ol>
+<li>第一轮创建 <code class="notranslate">script.py</code>。</li>
+<li>第二轮运行脚本。</li>
+<li>第三轮根据结果修改脚本。</li>
+</ol>
+<p><strong>生命周期策略：</strong></p>
+<ul>
+<li>会话结束后销毁。</li>
+<li>或在闲置一段时间后销毁，例如 15 分钟。</li>
+<li>为降低冷启动延迟，线上通常维护预热池（Warm Pool）。</li>
+</ul>
+<h4>无状态一次性沙箱（Ephemeral）</h4>
+<p>每次工具调用都创建一个新容器，执行完成后立即销毁。</p>
+<p>**适用场景：**独立、无需保留状态的函数计算任务。</p>
+<hr>
+<h2>二、工具网关：智能体的“安检门与适配器”</h2>
+<p>如果说沙箱管的是“本地代码执行”，那么工具网关管的就是 Agent 与外部世界的交互，包括：</p>
+<ul>
+<li>外部 API。</li>
+<li>数据库。</li>
+<li>内部业务系统。</li>
+</ul>
+<p>在现代架构中，工具网关往往基于 MCP（Model Context Protocol）构建。</p>
+<h3>1. 请求处理管道</h3>
+<p>工业级工具网关通常包含一条完整的中间件处理管道（Middleware Pipeline）：</p>
+<pre lang="text" class="notranslate"><code class="notranslate">LLM 输出 Tool Call
+        │
+        ▼
+[1] 鉴权与租户隔离
+        │
+        ▼
+[2] 参数校验与类型修复
+        │
+        ▼
+[3] 风险评级与审批拦截（HITL）
+        │
+        ▼
+[4] 凭证注入、限流与熔断
+        │
+        ▼
+[5] 真实执行
+        │
+        ▼
+[6] 输出脱敏、截断与压缩
+        │
+        ▼
+返回给 LLM
+</code></pre>
+<h3>2. 身份透传与权限降级（Auth &amp; RBAC）</h3>
+<p><strong>核心原则：Agent 不应拥有超级管理员权限，而应代表当前用户执行操作（On-Behalf-Of）。</strong></p>
+<p>网关在转发请求之前，需要：</p>
+<ol>
+<li>校验当前用户的身份 Token。</li>
+<li>检查该用户对目标资源的访问权限。</li>
+<li>将调用限制在该用户的权限范围内。</li>
+</ol>
+<p>例如，模型查询数据库时，只能读取当前用户有权限查看的数据。</p>
+<h3>3. 确定性校验与报错重写（Validation &amp; Error Rewriting）</h3>
+<h4>Schema 校验</h4>
+<p>使用 Pydantic 或 JSON Schema，严格校验模型生成的参数，包括必填字段、类型和格式。</p>
+<h4>面向模型的报错翻译</h4>
+<p>如果校验失败或下游 API 报错，网关不应直接返回 <code class="notranslate">500 Internal Server Error</code> 或几十行堆栈，而应将错误转换为明确、可操作的提示。</p>
+<p><strong>不友好的报错：</strong></p>
+<pre lang="text" class="notranslate"><code class="notranslate">KeyError: 'start_time'
+</code></pre>
+<p><strong>更友好的报错：</strong></p>
+<pre lang="text" class="notranslate"><code class="notranslate">参数校验失败：缺少必填字段 'start_time'。
+格式要求：YYYY-MM-DD HH:MM:SS。
+请补充该参数后重新调用。
+</code></pre>
+<h3>4. 分级安全策略与人机协同（HITL）</h3>
+<p>网关应为每个工具标注风险类型，例如 <code class="notranslate">Read</code>、<code class="notranslate">Write</code>、<code class="notranslate">Destructive</code>，并按风险级别决定执行方式。</p>
+<h4>低风险：只读操作</h4>
+<p>**示例：**查询日志、搜索文档。</p>
+<p>**处理方式：**自动放行。</p>
+<h4>中风险：可逆变更</h4>
+<p>**示例：**创建草稿、修改测试配置。</p>
+<p><strong>处理方式：</strong></p>
+<ul>
+<li>自动执行。</li>
+<li>记录详细审计日志。</li>
+<li>支持一键回滚。</li>
+</ul>
+<h4>高风险：不可逆变更或高影响操作</h4>
+<p>**示例：**删除数据、对外发送邮件、转账。</p>
+<p><strong>处理方式：</strong></p>
+<ol>
+<li>网关拦截本次调用。</li>
+<li>挂起当前状态机（Suspend）。</li>
+<li>向前端返回审批卡片，展示具体命令和参数。</li>
+<li>收到用户的确认签名后，再放行执行。</li>
+</ol>
+<h3>5. 输出治理：脱敏与上下文控制</h3>
+<h4>5.1 敏感信息脱敏</h4>
+<p>工具返回结果进入 LLM 上下文之前，网关应通过正则或轻量级 NER 模型扫描敏感信息，自动掩码：</p>
+<ul>
+<li>手机号。</li>
+<li>身份证号。</li>
+<li>Token。</li>
+<li>API Key 等密钥。</li>
+</ul>
+<h4>5.2 超长输出截断（Truncation）</h4>
+<p>模型执行 <code class="notranslate">cat huge_log.txt</code>，或数据库查询返回 5,000 条记录时，可能瞬间撑满上下文窗口（Context Window）。</p>
+<p>网关需要：</p>
+<ol>
+<li>设置最大返回长度，例如 4,000 字符。</li>
+<li>超出限制时截断返回内容。</li>
+<li>将完整输出保存到沙箱临时文件。</li>
+<li>告知模型文件位置，并引导其按需检索或分页读取。</li>
+</ol>
+<p><strong>提示示例：</strong></p>
+<pre lang="text" class="notranslate"><code class="notranslate">输出过长，已截断。
+完整内容已保存至 /tmp/output_892.txt。
+请使用 grep 或分页参数检索所需部分。
+</code></pre>
+<hr>
+<h2>三、两者如何协同？</h2>
+<p>可以用两个问题概括这两个子系统的职责：</p>
+<ul>
+<li>**隔离沙箱回答：**代码可以在哪里运行，能够接触哪些文件、网络和计算资源？</li>
+<li>**工具网关回答：**谁可以调用什么工具，需要什么权限和确认，以及哪些结果可以返回给模型？</li>
+</ul>
+<p>两者共同构成 Agent 执行任务时的安全边界：<strong>沙箱约束执行环境，网关约束外部交互。</strong></p></div>
+<div style="font-size:small;margin-top:8px;float:right;"></div>
+
+<button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">评论</button>
+<div class="comments" id="comments"></div>
+
+</div>
+    <div id="footer"><div id="footer1">Copyright © <span id="copyrightYear"></span> <a href="https://zeyqaq.github.io">ZEYQAQ：Share my ideas</a></div>
+<div id="footer2">
+    <span id="runday"></span><span>Powered by <a href="https://meekdai.com/Gmeek.html" target="_blank">Gmeek</a></span>
+</div>
+
+<script>
+var now=new Date();
+document.getElementById("copyrightYear").innerHTML=now.getFullYear();
+
+if(""!=""){
+    var startSite=new Date("");
+    var diff=now.getTime()-startSite.getTime();
+    var diffDay=Math.floor(diff/(1000*60*60*24));
+    document.getElementById("runday").innerHTML="网站运行 "+diffDay+" 天"+" • ";
+}
+</script></div>
+</body>
+<script>
+var IconList={'sun': 'M8 10.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM8 12a4 4 0 100-8 4 4 0 000 8zM8 0a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0V.75A.75.75 0 018 0zm0 13a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 018 13zM2.343 2.343a.75.75 0 011.061 0l1.06 1.061a.75.75 0 01-1.06 1.06l-1.06-1.06a.75.75 0 010-1.06zm9.193 9.193a.75.75 0 011.06 0l1.061 1.06a.75.75 0 01-1.06 1.061l-1.061-1.06a.75.75 0 010-1.061zM16 8a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0116 8zM3 8a.75.75 0 01-.75.75H.75a.75.75 0 010-1.5h1.5A.75.75 0 013 8zm10.657-5.657a.75.75 0 010 1.061l-1.061 1.06a.75.75 0 11-1.06-1.06l1.06-1.06a.75.75 0 011.06 0zm-9.193 9.193a.75.75 0 010 1.06l-1.06 1.061a.75.75 0 11-1.061-1.06l1.06-1.061a.75.75 0 011.061 0z', 'moon': 'M9.598 1.591a.75.75 0 01.785-.175 7 7 0 11-8.967 8.967.75.75 0 01.961-.96 5.5 5.5 0 007.046-7.046.75.75 0 01.175-.786zm1.616 1.945a7 7 0 01-7.678 7.678 5.5 5.5 0 107.678-7.678z', 'sync': 'M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z', 'home': 'M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z', 'github': 'M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z'};
+var utterancesLoad=0;
+
+let themeSettings={
+    "dark": ["dark","moon","#00f0ff","dark-blue"],
+    "light": ["light","sun","#ff5000","github-light"],
+    "auto": ["auto","sync","","preferred-color-scheme"]
+};
+function changeTheme(mode, icon, color, utheme){
+    document.documentElement.setAttribute("data-color-mode",mode);
+    document.getElementById("themeSwitch").setAttribute("d",value=IconList[icon]);
+    document.getElementById("themeSwitch").parentNode.style.color=color;
+    if(utterancesLoad==1){utterancesTheme(utheme);}
+}
+function modeSwitch(){
+    let currentMode=document.documentElement.getAttribute('data-color-mode');
+    let newMode = currentMode === "light" ? "dark" : currentMode === "dark" ? "auto" : "light";
+    localStorage.setItem("meek_theme", newMode);
+    if(themeSettings[newMode]){
+        changeTheme(...themeSettings[newMode]);
+    }
+}
+function utterancesTheme(theme){
+    const message={type:'set-theme',theme: theme};
+    const iframe=document.getElementsByClassName('utterances-frame')[0];
+    iframe.contentWindow.postMessage(message,'https://utteranc.es');
+}
+if(themeSettings[theme]){changeTheme(...themeSettings[theme]);}
+console.log("\n %c Gmeek last https://github.com/Meekdai/Gmeek \n","padding:5px 0;background:#02d81d;color:#fff");
+</script>
+
+<script>
+document.getElementById("pathHome").setAttribute("d",IconList["home"]);
+document.getElementById("pathIssue").setAttribute("d",IconList["github"]);
+
+
+
+function openComments(){
+    cm=document.getElementById("comments");
+    cmButton=document.getElementById("cmButton");
+    cmButton.disabled=true;
+    cmButton.innerHTML="loading";
+    span=document.createElement("span");
+    span.setAttribute("class","AnimatedEllipsis");
+    cmButton.appendChild(span);
+
+    script=document.createElement("script");
+    script.setAttribute("src","https://utteranc.es/client.js");
+    script.setAttribute("repo","ZEYQAQ/zeyqaq.github.io");
+    script.setAttribute("issue-term","title");
+    
+    if(localStorage.getItem("meek_theme")=="dark"){script.setAttribute("theme","dark-blue");}
+    else if(localStorage.getItem("meek_theme")=="light") {script.setAttribute("theme","github-light");}
+    else{script.setAttribute("theme","preferred-color-scheme");}
+    
+    script.setAttribute("crossorigin","anonymous");
+    script.setAttribute("async","");
+    cm.appendChild(script);
+
+    int=self.setInterval("iFrameLoading()",200);
+}
+
+function iFrameLoading(){
+    var utterances=document.getElementsByClassName('utterances');
+    if(utterances.length==1){
+        if(utterances[0].style.height!=""){
+            utterancesLoad=1;
+            int=window.clearInterval(int);
+            document.getElementById("cmButton").style.display="none";
+            console.log("utterances Load OK");
+        }
+    }
+}
+
+
+
+</script>
+
+
+</html>

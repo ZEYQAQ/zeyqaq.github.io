@@ -1,5 +1,18 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><title>ZEYQAQ：Share my ideas</title><link>https://zeyqaq.github.io</link><description>I'm ZEYQAQ and welcome to my blog</description><copyright>ZEYQAQ：Share my ideas</copyright><docs>http://www.rssboard.org/rss-specification</docs><generator>python-feedgen</generator><image><url>https://avatars.githubusercontent.com/u/150204237?v=4</url><title>avatar</title><link>https://zeyqaq.github.io</link></image><lastBuildDate>Mon, 16 Nov 2026 08:32:46 +0000</lastBuildDate><managingEditor>ZEYQAQ：Share my ideas</managingEditor><ttl>60</ttl><webMaster>ZEYQAQ：Share my ideas</webMaster><item><title>Agent 基础设施：隔离沙箱与工具网关</title><link>https://zeyqaq.github.io/post/Agent%20-ji-chu-she-shi-%EF%BC%9A-ge-li-sha-xiang-yu-gong-ju-wang-guan.html</link><description>隔离沙箱（Sandbox）与工具网关（Tool Gateway），是 Agent 从“纯聊天机器人”走向“能干活的数字员工”时，最核心的基础设施层。</description><guid isPermaLink="true">https://zeyqaq.github.io/post/Agent%20-ji-chu-she-shi-%EF%BC%9A-ge-li-sha-xiang-yu-gong-ju-wang-guan.html</guid><pubDate>Mon, 16 Nov 2026 08:32:24 +0000</pubDate></item><item><title>CDN静态资源分发</title><link>https://zeyqaq.github.io/post/CDN-jing-tai-zi-yuan-fen-fa.html</link><description>cdn涉及众多组件，通常一次静态资源的发布链条是：
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><title>ZEYQAQ：Share my ideas</title><link>https://zeyqaq.github.io</link><description>I'm ZEYQAQ and welcome to my blog</description><copyright>ZEYQAQ：Share my ideas</copyright><docs>http://www.rssboard.org/rss-specification</docs><generator>python-feedgen</generator><image><url>https://avatars.githubusercontent.com/u/150204237?v=4</url><title>avatar</title><link>https://zeyqaq.github.io</link></image><lastBuildDate>Tue, 17 Nov 2026 12:01:39 +0000</lastBuildDate><managingEditor>ZEYQAQ：Share my ideas</managingEditor><ttl>60</ttl><webMaster>ZEYQAQ：Share my ideas</webMaster><item><title>top：化繁为简古法运维</title><link>https://zeyqaq.github.io/post/top%EF%BC%9A-hua-fan-wei-jian-gu-fa-yun-wei.html</link><description>按照CPU使用排序：P（注意是大写）；按照内存排序：M；展示多个核心的负载：1；退出：q；
+
+
+
+第一行显示的内容本质和uptime命令一样：
+
+uptime会展示当前时间、系统运行了多少时间、当前登录用户数、1、5、15 分钟平均负载
+
+```
+uptime
+19:32:12 up 20 days,  9:08,  0 user,  load average: 0.15, 0.23, 0.27
+```
+
+第二行是进程信息，依次为总进程数、运行、休眠、被挂起/停止、僵尸进程数量。</description><guid isPermaLink="true">https://zeyqaq.github.io/post/top%EF%BC%9A-hua-fan-wei-jian-gu-fa-yun-wei.html</guid><pubDate>Tue, 17 Nov 2026 12:01:19 +0000</pubDate></item><item><title>Agent 基础设施：隔离沙箱与工具网关</title><link>https://zeyqaq.github.io/post/Agent%20-ji-chu-she-shi-%EF%BC%9A-ge-li-sha-xiang-yu-gong-ju-wang-guan.html</link><description>隔离沙箱（Sandbox）与工具网关（Tool Gateway），是 Agent 从“纯聊天机器人”走向“能干活的数字员工”时，最核心的基础设施层。</description><guid isPermaLink="true">https://zeyqaq.github.io/post/Agent%20-ji-chu-she-shi-%EF%BC%9A-ge-li-sha-xiang-yu-gong-ju-wang-guan.html</guid><pubDate>Mon, 16 Nov 2026 08:32:24 +0000</pubDate></item><item><title>CDN静态资源分发</title><link>https://zeyqaq.github.io/post/CDN-jing-tai-zi-yuan-fen-fa.html</link><description>cdn涉及众多组件，通常一次静态资源的发布链条是：
 
 git仓库-（编译构建）-静态资源产物-（上传）-存储桶-（CDN边缘节点加速）-用户浏览器
 

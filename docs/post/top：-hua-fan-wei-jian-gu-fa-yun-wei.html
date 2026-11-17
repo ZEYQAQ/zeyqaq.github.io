@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html data-color-mode="light" data-dark-theme="dark" data-light-theme="light" lang="zh-CN">
+<head>
+    <meta content="text/html; charset=utf-8" http-equiv="content-type" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link href='https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/Primer/21.0.7/primer.css' rel='stylesheet' />
+    
+    <link rel="icon" href="https://avatars.githubusercontent.com/u/150204237?v=4"><script>
+        let theme = localStorage.getItem("meek_theme") || "light";
+        document.documentElement.setAttribute("data-color-mode", theme);
+    </script>
+<meta name="description" content="按照CPU使用排序：P（注意是大写）；按照内存排序：M；展示多个核心的负载：1；退出：q；
+
+
+
+第一行显示的内容本质和uptime命令一样：
+
+uptime会展示当前时间、系统运行了多少时间、当前登录用户数、1、5、15 分钟平均负载
+
+```
+uptime
+19:32:12 up 20 days,  9:08,  0 user,  load average: 0.15, 0.23, 0.27
+```
+
+第二行是进程信息，依次为总进程数、运行、休眠、被挂起/停止、僵尸进程数量。">
+<meta property="og:title" content="top：化繁为简古法运维">
+<meta property="og:description" content="按照CPU使用排序：P（注意是大写）；按照内存排序：M；展示多个核心的负载：1；退出：q；
+
+
+
+第一行显示的内容本质和uptime命令一样：
+
+uptime会展示当前时间、系统运行了多少时间、当前登录用户数、1、5、15 分钟平均负载
+
+```
+uptime
+19:32:12 up 20 days,  9:08,  0 user,  load average: 0.15, 0.23, 0.27
+```
+
+第二行是进程信息，依次为总进程数、运行、休眠、被挂起/停止、僵尸进程数量。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://zeyqaq.github.io/post/top%EF%BC%9A-hua-fan-wei-jian-gu-fa-yun-wei.html">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/150204237?v=4">
+<title>top：化繁为简古法运维</title>
+
+
+
+</head>
+<style>
+body{box-sizing: border-box;min-width: 200px;max-width: 900px;margin: 20px auto;padding: 45px;font-size: 16px;font-family: sans-serif;line-height: 1.25;}
+#header{display:flex;padding-bottom:8px;border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted));margin-bottom: 16px;}
+#footer {margin-top:64px; text-align: center;font-size: small;}
+
+</style>
+
+<style>
+.postTitle{margin: auto 0;font-size:40px;font-weight:bold;}
+.title-right{display:flex;margin:auto 0 0 auto;}
+.title-right .circle{padding: 14px 16px;margin-right:8px;}
+#postBody{border-bottom: 1px solid var(--color-border-default);padding-bottom:36px;}
+#postBody hr{height:2px;}
+#cmButton{height:48px;margin-top:48px;}
+#comments{margin-top:64px;}
+.g-emoji{font-size:24px;}
+@media (max-width: 600px) {
+    body {padding: 8px;}
+    .postTitle{font-size:24px;}
+}
+.copy-feedback {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 50px;
+    color: var(--color-fg-on-emphasis);
+    background-color: var(--color-fg-muted);
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+</style>
+
+
+
+
+<body>
+    <div id="header">
+<h1 class="postTitle">top：化繁为简古法运维</h1>
+<div class="title-right">
+    <a href="https://zeyqaq.github.io" id="buttonHome" class="btn btn-invisible circle" title="首页">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathHome" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+    <a href="https://github.com/ZEYQAQ/zeyqaq.github.io/issues/108" target="_blank" class="btn btn-invisible circle" title="Issue">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathIssue" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+
+    <a class="btn btn-invisible circle" onclick="modeSwitch();" title="切换主题">
+        <svg class="octicon" width="16" height="16" >
+            <path id="themeSwitch" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+
+</div>
+</div>
+    <div id="content">
+<div class="markdown-body" id="postBody"><p>按照CPU使用排序：P（注意是大写）；按照内存排序：M；展示多个核心的负载：1；退出：q；</p>
+<p>第一行显示的内容本质和uptime命令一样：</p>
+<p>uptime会展示当前时间、系统运行了多少时间、当前登录用户数、1、5、15 分钟平均负载</p>
+<pre class="notranslate"><code class="notranslate">uptime
+19:32:12 up 20 days,  9:08,  0 user,  load average: 0.15, 0.23, 0.27
+</code></pre>
+<p>第二行是进程信息，依次为总进程数、运行、休眠、被挂起/停止、僵尸进程数量。</p>
+<pre class="notranslate"><code class="notranslate">Tasks: 206 total,   1 running, 204 sleeping,   0 stopped,   1 zombie
+</code></pre>
+<p>第三行代表CPU占用百分比。</p>
+<pre class="notranslate"><code class="notranslate">%Cpu(s):  4.2 us,  0.7 sy,  0.0 ni, 95.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+</code></pre>
+<pre class="notranslate"><code class="notranslate">us（user）：普通用户程序占用，例如你的业务应用。
+sy（system）：内核执行占用，例如系统调用、进程调度。
+ni（nice）：调整过 nice 值（调度优先级）的用户程序占用。
+id（idle）：CPU 空闲比例，越高表示越空闲。
+wa（I/O wait）：CPU 空闲，但系统有未完成的 I/O 请求的时间比例。不是磁盘使用率。
+hi（hardware interrupt）：处理硬件中断的时间比例。
+si（software interrupt）：处理软中断的时间比例，例如部分网络收包处理。
+st（steal）：虚拟机本来可以运行，但 CPU 时间被虚拟化宿主机占用、未分配给它的比例。主要关注虚拟机场景。
+</code></pre>
+<p>第四行代表RAM物理内存的使用情况，总内存、完全空闲内存、已使用内存、缓存和缓冲区内存（被Linux内核用来做磁盘缓存的内存）</p>
+<pre class="notranslate"><code class="notranslate">MiB Mem :  15768.3 total,   9955.9 free,   1468.5 used,   4732.5 buff/cache     
+</code></pre>
+<p>第四行是交换分区swap和可用内存的信息。</p>
+<pre class="notranslate"><code class="notranslate">MiB Swap:      0.0 total,      0.0 free,      0.0 used.  14284.1 avail Mem 
+</code></pre>
+<p>第五行是top的表头</p>
+<pre class="notranslate"><code class="notranslate">PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+</code></pre>
+<pre class="notranslate"><code class="notranslate">PID（Process ID）：进程的唯一标识符（进程ID）。
+USER：启动该进程的用户名（即哪个用户在运行它）。
+PR（Priority）：进程的动态优先级。数值越小，优先级越高，越容易被 CPU 优先调度。
+NI（Nice）：进程的“nice”值（谦让度），取值范围通常是 -20 到 19。它会影响进程的优先级（PR），负数表示高优先级（抢占更多资源），正数表示低优先级。
+VIRT（Virtual Image）：进程占用的虚拟内存大小（单位通常为 KB）。它包含了进程申请的所有内存、代码、数据以及加载的动态库。
+RES（Resident Size）：进程当前占用的物理内存大小（不包括已被换出的虚拟内存），是评估程序内存开销的关键指标。
+SHR（Shared Memory）：进程占用的共享内存大小。这部分内存可以被多个进程共享（例如多个进程共用同一个动态链接库 libc.so）。
+S（Process Status）：进程的当前状态。常见状态有：
+R：Running（运行中）
+S：Sleeping（睡眠/休眠中）
+D：Uninterruptible Sleep（不可中断的睡眠状态，通常在等磁盘 I/O）
+Z：Zombie（僵尸进程）
+T：Stopped（已停止/暂停）
+%CPU：自上一次刷新以来，该进程占用的 CPU 时间百分比。如果是多核系统，该数值可能会超过 100%。
+%MEM：该进程占用的物理内存占系统总物理内存的百分比。
+TIME+：进程自启动以来累计占用的 CPU 总时间（格式为“分:秒.百分秒”），注意这不是程序运行的挂钟时间，而是纯粹消耗 CPU 的时间。
+COMMAND：启动该进程的命令名称或完整的命令行参数（如果按 c 键可以切换显示完整路径）。
+</code></pre>
+<p>所以第三四行等于</p>
+<pre class="notranslate"><code class="notranslate">free -h 
+#用来查看内存使用情况
+</code></pre>
+<p>查找最占CPU的15个集成</p>
+<pre class="notranslate"><code class="notranslate">ps aux --sort=-%cpu | head -15
+</code></pre>
+<p>还可以看vmstat 1 5 命令的输出结果（每隔 1 秒采样一次，连续输出 5 行），用于监控系统的虚拟内存、进程、CPU 活动及 I/O 性能。</p>
+<pre class="notranslate"><code class="notranslate">vmstat 1 5
+procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
+ 2  0      0 10189216 164768 4687628    0    0     0     6  681 1215  3  1 96  0  0
+ 1  0      0 10189216 164768 4687628    0    0     0     0 6927 12040  4  1 95  0  0
+ 1  0      0 10189216 164768 4687628    0    0     0     0 6229 11080  3  1 96  0  0
+ 1  0      0 10189216 164768 4687628    0    0     0    52 6394 11165  3  1 96  0  0
+ 1  0      0 10189216 164768 4687628    0    0     0     4 5747 10374  3  1 96  0  0
+</code></pre>
+<pre class="notranslate"><code class="notranslate">1. Procs（进程状态）
+r (Running)：正在运行或等待 CPU 调度的进程数。示例中为 1 或 2，如果该值长期大于机器的 CPU 核心数，说明 CPU 资源处于饱和状态。
+b (Blocked)：处于不可中断睡眠状态（通常在等待磁盘 I/O 或网络 I/O）的进程数。示例中全为 0，说明没有进程被 I/O 严重阻塞。
+2. Memory（内存情况，单位均为 KB）
+swpd：使用的虚拟内存（Swap）大小。示例中为 0，说明没有使用交换分区。
+free：完全空闲的物理内存大小（约为 9.7 GB）。
+buff：用作缓冲区（Buffer）的内存大小。
+cache：用作页面缓存（Cache）的内存大小。
+3. Swap（内存交换，单位：KB/s）
+si：从磁盘交换区读入到内存（Swap in）的速率。示例中为 0。
+so：从内存写入到磁盘交换区（Swap out）的速率。示例中为 0。
+说明：si 和 so 持续为 0，说明物理内存非常充裕，没有发生内存置换。
+4. IO（磁盘输入/输出，单位：块/秒）
+bi：从块设备读取的数据量（Blocks in）。示例中为 0，说明当前没有明显的磁盘读取。
+bo：写入到块设备的数据量（Blocks out）。示例中极低（只有个别行有 6 或 52），说明磁盘写操作很少。
+5. System（系统事件）
+in (Interrupts)：每秒中断数（包括时钟中断）。
+cs (Context Switches)：每秒上下文切换次数（即 CPU 在不同进程/线程之间切换的频率）。
+6. CPU（CPU 使用率百分比）
+us (User)：用户态程序消耗的 CPU 比例（约 3% - 4%）。
+sy (System)：内核态消耗的 CPU 比例（稳定在 1%）。
+id (Idle)：CPU 处于空闲状态的比例（高达 95% - 96%）。
+wa (Wait)：等待 I/O 完成而空闲的 CPU 比例。示例中为 0，说明磁盘性能没有成为瓶颈。
+st (Stealed)：虚拟机被宿主机偷走的 CPU 比例（多用于云服务器虚拟化）。示例为 0。
+</code></pre></div>
+<div style="font-size:small;margin-top:8px;float:right;"></div>
+
+<button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">评论</button>
+<div class="comments" id="comments"></div>
+
+</div>
+    <div id="footer"><div id="footer1">Copyright © <span id="copyrightYear"></span> <a href="https://zeyqaq.github.io">ZEYQAQ：Share my ideas</a></div>
+<div id="footer2">
+    <span id="runday"></span><span>Powered by <a href="https://meekdai.com/Gmeek.html" target="_blank">Gmeek</a></span>
+</div>
+
+<script>
+var now=new Date();
+document.getElementById("copyrightYear").innerHTML=now.getFullYear();
+
+if(""!=""){
+    var startSite=new Date("");
+    var diff=now.getTime()-startSite.getTime();
+    var diffDay=Math.floor(diff/(1000*60*60*24));
+    document.getElementById("runday").innerHTML="网站运行 "+diffDay+" 天"+" • ";
+}
+</script></div>
+</body>
+<script>
+var IconList={'sun': 'M8 10.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM8 12a4 4 0 100-8 4 4 0 000 8zM8 0a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0V.75A.75.75 0 018 0zm0 13a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 018 13zM2.343 2.343a.75.75 0 011.061 0l1.06 1.061a.75.75 0 01-1.06 1.06l-1.06-1.06a.75.75 0 010-1.06zm9.193 9.193a.75.75 0 011.06 0l1.061 1.06a.75.75 0 01-1.06 1.061l-1.061-1.06a.75.75 0 010-1.061zM16 8a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0116 8zM3 8a.75.75 0 01-.75.75H.75a.75.75 0 010-1.5h1.5A.75.75 0 013 8zm10.657-5.657a.75.75 0 010 1.061l-1.061 1.06a.75.75 0 11-1.06-1.06l1.06-1.06a.75.75 0 011.06 0zm-9.193 9.193a.75.75 0 010 1.06l-1.06 1.061a.75.75 0 11-1.061-1.06l1.06-1.061a.75.75 0 011.061 0z', 'moon': 'M9.598 1.591a.75.75 0 01.785-.175 7 7 0 11-8.967 8.967.75.75 0 01.961-.96 5.5 5.5 0 007.046-7.046.75.75 0 01.175-.786zm1.616 1.945a7 7 0 01-7.678 7.678 5.5 5.5 0 107.678-7.678z', 'sync': 'M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z', 'home': 'M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z', 'github': 'M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z', 'copy': 'M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z', 'check': 'M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z'};
+var utterancesLoad=0;
+
+let themeSettings={
+    "dark": ["dark","moon","#00f0ff","dark-blue"],
+    "light": ["light","sun","#ff5000","github-light"],
+    "auto": ["auto","sync","","preferred-color-scheme"]
+};
+function changeTheme(mode, icon, color, utheme){
+    document.documentElement.setAttribute("data-color-mode",mode);
+    document.getElementById("themeSwitch").setAttribute("d",value=IconList[icon]);
+    document.getElementById("themeSwitch").parentNode.style.color=color;
+    if(utterancesLoad==1){utterancesTheme(utheme);}
+}
+function modeSwitch(){
+    let currentMode=document.documentElement.getAttribute('data-color-mode');
+    let newMode = currentMode === "light" ? "dark" : currentMode === "dark" ? "auto" : "light";
+    localStorage.setItem("meek_theme", newMode);
+    if(themeSettings[newMode]){
+        changeTheme(...themeSettings[newMode]);
+    }
+}
+function utterancesTheme(theme){
+    const message={type:'set-theme',theme: theme};
+    const iframe=document.getElementsByClassName('utterances-frame')[0];
+    iframe.contentWindow.postMessage(message,'https://utteranc.es');
+}
+if(themeSettings[theme]){changeTheme(...themeSettings[theme]);}
+console.log("\n %c Gmeek last https://github.com/Meekdai/Gmeek \n","padding:5px 0;background:#02d81d;color:#fff");
+</script>
+
+<script>
+document.getElementById("pathHome").setAttribute("d",IconList["home"]);
+document.getElementById("pathIssue").setAttribute("d",IconList["github"]);
+
+
+
+function openComments(){
+    cm=document.getElementById("comments");
+    cmButton=document.getElementById("cmButton");
+    cmButton.disabled=true;
+    cmButton.innerHTML="loading";
+    span=document.createElement("span");
+    span.setAttribute("class","AnimatedEllipsis");
+    cmButton.appendChild(span);
+
+    script=document.createElement("script");
+    script.setAttribute("src","https://utteranc.es/client.js");
+    script.setAttribute("repo","ZEYQAQ/zeyqaq.github.io");
+    script.setAttribute("issue-term","title");
+    
+    if(localStorage.getItem("meek_theme")=="dark"){script.setAttribute("theme","dark-blue");}
+    else if(localStorage.getItem("meek_theme")=="light") {script.setAttribute("theme","github-light");}
+    else{script.setAttribute("theme","preferred-color-scheme");}
+    
+    script.setAttribute("crossorigin","anonymous");
+    script.setAttribute("async","");
+    cm.appendChild(script);
+
+    int=self.setInterval("iFrameLoading()",200);
+}
+
+function iFrameLoading(){
+    var utterances=document.getElementsByClassName('utterances');
+    if(utterances.length==1){
+        if(utterances[0].style.height!=""){
+            utterancesLoad=1;
+            int=window.clearInterval(int);
+            document.getElementById("cmButton").style.display="none";
+            console.log("utterances Load OK");
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const createClipboardHTML = (codeContent, additionalClasses = '') => `
+        <pre class="notranslate"><code class="notranslate">${codeContent}</code></pre>
+        <div class="clipboard-container position-absolute right-0 top-0 ${additionalClasses}">
+            <clipboard-copy class="ClipboardButton btn m-2 p-0" role="button" style="display: inherit;">
+                <svg height="16" width="16" class="octicon octicon-copy m-2"><path d="${IconList["copy"]}"></path></svg>
+                <svg height="16" width="16" class="octicon octicon-check color-fg-success m-2 d-none"><path d="${IconList["check"]}"></path></svg>
+            </clipboard-copy>
+            <div class="copy-feedback">Copied!</div>
+        </div>
+    `;
+
+    const handleCodeElements = (selector = '') => {
+        document.querySelectorAll(selector).forEach(codeElement => {
+            const codeContent = codeElement.innerHTML;
+            const newStructure = document.createElement('div');
+            newStructure.className = 'snippet-clipboard-content position-relative overflow-auto';
+            newStructure.innerHTML = createClipboardHTML(codeContent);
+
+            const parentElement = codeElement.parentElement;
+            if (selector.includes('highlight')) {
+                parentElement.insertBefore(newStructure, codeElement.nextSibling);
+                parentElement.removeChild(codeElement);
+            } else {
+                parentElement.parentElement.replaceChild(newStructure, parentElement);
+            }
+        });
+    };
+
+    handleCodeElements('pre.notranslate > code.notranslate');
+    handleCodeElements('div.highlight > pre.notranslate');
+
+    let currentFeedback = null;
+    document.querySelectorAll('clipboard-copy').forEach(copyButton => {
+        copyButton.addEventListener('click', () => {
+            const codeContent = copyButton.closest('.snippet-clipboard-content').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = codeContent;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            const copyIcon = copyButton.querySelector('.octicon-copy');
+            const checkIcon = copyButton.querySelector('.octicon-check');
+            const copyFeedback = copyButton.nextElementSibling;
+
+            if (currentFeedback && currentFeedback !== copyFeedback) {currentFeedback.style.display = 'none';}
+            currentFeedback = copyFeedback;
+
+            copyIcon.classList.add('d-none');
+            checkIcon.classList.remove('d-none');
+            copyFeedback.style.display = 'block';
+            copyButton.style.borderColor = 'var(--color-success-fg)';
+
+            setTimeout(() => {
+                copyIcon.classList.remove('d-none');
+                checkIcon.classList.add('d-none');
+                copyFeedback.style.display = 'none';
+                copyButton.style.borderColor = '';
+            }, 2000);
+        });
+    });
+});
+
+</script>
+
+
+</html>

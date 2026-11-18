@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://zeyqaq.github.io/post/Consul%EF%BC%9A-jian-kong-zu-jian-de-fu-wu-fa-xian.html">
 <meta property="og:image" content="https://avatars.githubusercontent.com/u/150204237?v=4">
 <title>Consul：监控组件的服务发现</title>
-<link href="//unpkg.com/@wooorm/starry-night@2.1.1/style/both.css" rel="stylesheet" />
+
 
 
 </head>
@@ -130,35 +130,37 @@ consul version   # 验证
 <p>2、写 agent 主配置 <code class="notranslate">/etc/consul.d/consul.hcl</code>:</p>
 <p>i）agent 配置加上 ACL/加密相关项(如果 server 端开了的话)（1.21 版本默认推荐启用 ACL 和 gossip 加密。）</p>
 <p>查看加密配置：</p>
-<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> 在 server 上看</span>
-consul info <span class="pl-k">|</span> grep -E <span class="pl-s"><span class="pl-pds">'</span>acl|encrypted<span class="pl-pds">'</span></span></pre></div>
+<pre lang="bash" class="notranslate"><code class="notranslate"># 在 server 上看
+consul info | grep -E 'acl|encrypted'
+</code></pre>
 <p>如果 server 端开了 ACL 和加密,client agent 配置要补全。完整版 <code class="notranslate">/etc/consul.d/consul.hcl</code>:</p>
-<div class="highlight highlight-source-hcl"><pre class="notranslate"><span class="pl-v"><span class="pl-smi">datacenter</span>   <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>dc1<span class="pl-pds">"</span></span>
-<span class="pl-v"><span class="pl-smi">data_dir</span>     <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>/var/lib/consul<span class="pl-pds">"</span></span>
-<span class="pl-v"><span class="pl-smi">node_name</span>    <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>&lt;node的名称&gt;<span class="pl-pds">"</span></span>
-<span class="pl-v"><span class="pl-smi">bind_addr</span>    <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>&lt;node的IP&gt;<span class="pl-pds">"</span></span>
-<span class="pl-v"><span class="pl-smi">client_addr</span>  <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>127.0.0.1<span class="pl-pds">"</span></span>
-<span class="pl-v"><span class="pl-smi">server</span>       <span class="pl-k">=</span> </span><span class="pl-c1">false</span>
-<span class="pl-v"><span class="pl-smi">retry_join</span>   <span class="pl-k">=</span> </span>[<span class="pl-s"><span class="pl-pds">"</span>你的Consul Server IP<span class="pl-pds">"</span></span>]
+<pre lang="hcl" class="notranslate"><code class="notranslate">datacenter   = "dc1"
+data_dir     = "/var/lib/consul"
+node_name    = "&lt;node的名称&gt;"
+bind_addr    = "&lt;node的IP&gt;"
+client_addr  = "127.0.0.1"
+server       = false
+retry_join   = ["你的Consul Server IP"]
 
-<span class="pl-c"><span class="pl-c">#</span> 如果 server 启用了 gossip 加密(consul keygen 生成的那个 key)<span class="pl-c"></span></span>
-<span class="pl-v"><span class="pl-smi">encrypt</span> <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>你的加密key==<span class="pl-pds">"</span></span>
+# 如果 server 启用了 gossip 加密(consul keygen 生成的那个 key)
+encrypt = "你的加密key=="
 
-<span class="pl-c"><span class="pl-c">#</span> 如果 server 启用了 ACL<span class="pl-c"></span></span>
-<span class="pl-en">acl</span> {
-  <span class="pl-v"><span class="pl-smi">enabled</span>        <span class="pl-k">=</span> </span><span class="pl-c1">true</span>
-  <span class="pl-v"><span class="pl-smi">default_policy</span> <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>deny<span class="pl-pds">"</span></span>
-  <span class="pl-v"><span class="pl-smi">enable_token_persistence</span> <span class="pl-k">=</span> </span><span class="pl-c1">true</span>
-  <span class="pl-en">tokens</span> {
-    <span class="pl-v"><span class="pl-smi">agent</span>   <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>agent-token-uuid<span class="pl-pds">"</span></span>      <span class="pl-c"><span class="pl-c">#</span> 注册服务用的 token<span class="pl-c"></span></span>
-    <span class="pl-v"><span class="pl-smi">default</span> <span class="pl-k">=</span> </span><span class="pl-s"><span class="pl-pds">"</span>default-token-uuid<span class="pl-pds">"</span></span>    <span class="pl-c"><span class="pl-c">#</span> 可选<span class="pl-c"></span></span>
+# 如果 server 启用了 ACL
+acl {
+  enabled        = true
+  default_policy = "deny"
+  enable_token_persistence = true
+  tokens {
+    agent   = "agent-token-uuid"      # 注册服务用的 token
+    default = "default-token-uuid"    # 可选
   }
 }
 
-<span class="pl-c"><span class="pl-c">#</span> 1.21 推荐显式开 telemetry(可选)<span class="pl-c"></span></span>
-<span class="pl-en">telemetry</span> {
-  <span class="pl-v"><span class="pl-smi">disable_hostname</span> <span class="pl-k">=</span> </span><span class="pl-c1">true</span>
-}</pre></div>
+# 1.21 推荐显式开 telemetry(可选)
+telemetry {
+  disable_hostname = true
+}
+</code></pre>
 <p>如果 server 是裸跑没开 ACL/加密,这一步跳过。</p>
 <p>ii）没开加密使用：</p>
 <pre class="notranslate"><code class="notranslate">vim /etc/consul.d/consul.hcl

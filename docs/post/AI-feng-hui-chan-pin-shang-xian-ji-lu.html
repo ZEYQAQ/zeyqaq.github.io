@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://zeyqaq.github.io/post/AI-feng-hui-chan-pin-shang-xian-ji-lu.html">
 <meta property="og:image" content="https://avatars.githubusercontent.com/u/150204237?v=4">
 <title>AI峰会产品上线记录</title>
-
+<link href="//unpkg.com/@wooorm/starry-night@2.1.1/style/both.css" rel="stylesheet" />
 
 
 </head>
@@ -151,32 +151,30 @@ SDX-k8s         10.34.0.0/16
 <h2>二、服务迁移</h2>
 <h3>2.1 导出原有集群 YAML</h3>
 <p>编写自动化脚本，从国内 CCE 集群批量导出所有工作负载（Deployment）和 Service 的 YAML 配置：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate"># 批量导出工作负载与 SVC 配置
-bash 01_export_from_src.sh
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> 批量导出工作负载与 SVC 配置</span>
+bash 01_export_from_src.sh</pre></div>
 <h3>2.2 镜像迁移（跨区 SWR）</h3>
 <p><strong>关键挑战</strong>：将国内镜像仓库中指定业务模块的全量镜像（含所有 Tag）迁移至海外镜像仓库。</p>
 <p>自研批量迁移脚本，核心逻辑如下：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate">#!/bin/bash
-# 跨区镜像迁移脚本（脱敏示意）
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#!</span>/bin/bash</span>
+<span class="pl-c"><span class="pl-c">#</span> 跨区镜像迁移脚本（脱敏示意）</span>
 
-SRC_REG="swr.{国内区域}.example.com"
-DST_REG="swr.{海外区域}.example.com"
-KEYWORD="目标业务模块关键字"
+SRC_REG=<span class="pl-s"><span class="pl-pds">"</span>swr.{国内区域}.example.com<span class="pl-pds">"</span></span>
+DST_REG=<span class="pl-s"><span class="pl-pds">"</span>swr.{海外区域}.example.com<span class="pl-pds">"</span></span>
+KEYWORD=<span class="pl-s"><span class="pl-pds">"</span>目标业务模块关键字<span class="pl-pds">"</span></span>
 
-# 1. 查询源仓库中含关键字的镜像列表
-# 2. 遍历每个镜像的所有 Tag
-# 3. 使用 skopeo copy 直接跨仓库推送，无需本地落盘
-for REPO in $REPOS; do
-  for TAG in $TAGS; do
+<span class="pl-c"><span class="pl-c">#</span> 1. 查询源仓库中含关键字的镜像列表</span>
+<span class="pl-c"><span class="pl-c">#</span> 2. 遍历每个镜像的所有 Tag</span>
+<span class="pl-c"><span class="pl-c">#</span> 3. 使用 skopeo copy 直接跨仓库推送，无需本地落盘</span>
+<span class="pl-k">for</span> <span class="pl-smi">REPO</span> <span class="pl-k">in</span> <span class="pl-smi">$REPOS</span><span class="pl-k">;</span> <span class="pl-k">do</span>
+  <span class="pl-k">for</span> <span class="pl-smi">TAG</span> <span class="pl-k">in</span> <span class="pl-smi">$TAGS</span><span class="pl-k">;</span> <span class="pl-k">do</span>
     skopeo copy \
-      --src-creds  "${SRC_USER}:${SRC_PASS}" \
-      --dest-creds "${DST_USER}:${DST_PASS}" \
-      "docker://${SRC_REG}/${SRC_ORG}/${REPO}:${TAG}" \
-      "docker://${DST_REG}/${DST_ORG}/${REPO}:${TAG}"
-  done
-done
-</code></pre>
+      --src-creds  <span class="pl-s"><span class="pl-pds">"</span><span class="pl-smi">${SRC_USER}</span>:<span class="pl-smi">${SRC_PASS}</span><span class="pl-pds">"</span></span> \
+      --dest-creds <span class="pl-s"><span class="pl-pds">"</span><span class="pl-smi">${DST_USER}</span>:<span class="pl-smi">${DST_PASS}</span><span class="pl-pds">"</span></span> \
+      <span class="pl-s"><span class="pl-pds">"</span>docker://<span class="pl-smi">${SRC_REG}</span>/<span class="pl-smi">${SRC_ORG}</span>/<span class="pl-smi">${REPO}</span>:<span class="pl-smi">${TAG}</span><span class="pl-pds">"</span></span> \
+      <span class="pl-s"><span class="pl-pds">"</span>docker://<span class="pl-smi">${DST_REG}</span>/<span class="pl-smi">${DST_ORG}</span>/<span class="pl-smi">${REPO}</span>:<span class="pl-smi">${TAG}</span><span class="pl-pds">"</span></span>
+  <span class="pl-k">done</span>
+<span class="pl-k">done</span></pre></div>
 <blockquote>
 <p><strong>技术亮点</strong>：使用 <code class="notranslate">skopeo</code> 直接完成仓库间 Copy，避免先 pull 再 push 的本地存储消耗，速度更快，适合大批量镜像迁移场景。</p>
 </blockquote>
@@ -187,9 +185,8 @@ done
 <li><strong>PVC 名称替换</strong>：将旧 PVC 引用批量替换为新建的海外 PVC 名称</li>
 <li><strong>镜像地址二次修正</strong>：修正部分工作负载中组织路径层级不一致问题</li>
 </ol>
-<pre lang="bash" class="notranslate"><code class="notranslate">bash 03_patch_images.sh    # 修改镜像地址
-bash 02_apply_to_sg.sh     # 应用到新集群
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">bash 03_patch_images.sh    <span class="pl-c"><span class="pl-c">#</span> 修改镜像地址</span>
+bash 02_apply_to_sg.sh     <span class="pl-c"><span class="pl-c">#</span> 应用到新集群</span></pre></div>
 <h3>2.4 工作负载全量部署</h3>
 <p>在新集群通过 kubectl 批量创建工作负载和 Service，完成后进行逐一 Pod 状态巡检。</p>
 <hr>
@@ -202,17 +199,15 @@ bash 02_apply_to_sg.sh     # 应用到新集群
 </ul>
 <h3>3.2 批量更新 SVC 绑定 ELB</h3>
 <p>编写脚本将所有 LoadBalancer 类型的 Service 统一指向新 ELB（包括 ELB ID 与内网 IP 注入）：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate">bash 06_patch_svc_elb.sh
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">bash 06_patch_svc_elb.sh</pre></div>
 <blockquote>
 <p>注：部分 SVC 字段兼容性问题，最终采用脚本 + 手工结合方式完成修正。</p>
 </blockquote>
 <h3>3.3 Nginx 安装与配置</h3>
 <p>在 ECS 节点上完成 Nginx 安装、服务自启配置及日志轮转策略：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate">dnf install -y nginx
-systemctl enable --now nginx
-yum install -y logrotate
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">dnf install -y nginx
+systemctl <span class="pl-c1">enable</span> --now nginx
+yum install -y logrotate</pre></div>
 <h3>3.4 WAF + DNS 配置</h3>
 <ul>
 <li>配置 WAF 接入 ELB，完成防护策略绑定</li>
@@ -297,13 +292,11 @@ yum install -y logrotate
 <h2>五、镜像管理</h2>
 <h3>5.1 批量重部署</h3>
 <p>编写 <code class="notranslate">replicas.sh</code> 脚本，完成所有工作负载的滚动重启（触发镜像拉取最新版本）：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate">bash replicas.sh
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">bash replicas.sh</pre></div>
 <h3>5.2 最新生产镜像推送</h3>
 <p>将最新构建版本的镜像 Tag 推送至海外镜像仓库，并更新对应 Deployment 的镜像版本：</p>
-<pre lang="bash" class="notranslate"><code class="notranslate">docker tag {源镜像}:{tag} {海外仓库}/{组织}/{镜像名}:{tag}
-docker push {海外仓库}/{组织}/{镜像名}:{tag}
-</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">docker tag {源镜像}:{tag} {海外仓库}/{组织}/{镜像名}:{tag}
+docker push {海外仓库}/{组织}/{镜像名}:{tag}</pre></div>
 <hr>
 <h2>六、可观测性</h2>
 <ul>
